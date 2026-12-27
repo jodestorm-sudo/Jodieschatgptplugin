@@ -45,7 +45,14 @@ Set the same exact issuer and audience in the service environment. The service e
 
 ## Create the private memory repository
 
-Create a new GitHub repository under Jodie's account and set its visibility to **Private** (for example, `jodies-private-memory`). Initialize it with a `memory/README.md` file. Do not reuse the public `Jodieschatgptplugin` repository.
+Create a new GitHub repository under Jodie's account and set its visibility to **Private** (for example, `jodies-private-memory`). Initialize it with a `memory/README.md` file. Do not reuse the public `Jodieschatgptplugin` repository. The helper script `scripts/bootstrap-private-memory-repo.sh` can create and initialize it using the GitHub CLI. Run it from a trusted computer after installing and authenticating `gh`:
+
+```bash
+cd memory-service
+MEMORY_REPOSITORY=jodestorm-sudo/jodies-private-memory bash scripts/bootstrap-private-memory-repo.sh
+```
+
+The script creates a new private repository and refuses to proceed if that repository name already exists.
 
 Then set `MEMORY_REPOSITORY` to the private repository's exact `owner/name`. Create a fine-grained GitHub token restricted to that repository, with Contents read/write access, and store it as the hosting secret `GITHUB_TOKEN`.
 
