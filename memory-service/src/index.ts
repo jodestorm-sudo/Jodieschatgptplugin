@@ -153,11 +153,11 @@ function makeServer(auth: AuthContext): McpServer {
     version: "0.1.0"
   });
 
-  const profileOutput = z.object({
+  const profileOutput = {
     id: z.string().min(1),
     name: z.string().optional(),
     nickname: z.string().optional()
-  });
+  };
   const profileConfig = {
     description: "Return the stable identity for the private memory account connected to this request.",
     inputSchema: {},
