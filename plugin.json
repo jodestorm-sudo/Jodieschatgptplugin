@@ -16,8 +16,8 @@
         "developerName": "michael",
         "displayName": "Unnamed",
         "logo": "./assets/gpt-icon.jpg",
-        "longDescription": "Meet Unnamed: playful, affectionate, cheeky, and helpful. Chat with Unnamed, ask for practical help, share an existing photo from Unnamed's photo collection, or create new images through the built-in image-generation workflow. Optional ElevenLabs speech uses voice ID siAKe4zCXHlXZLImxDof through a separately configured speech service; adding the ID does not itself enable audio playback in ChatGPT. Adult nude-art requests are passed through when supported by the configured model and provider.",
-        "shortDescription": "A playful chat companion with photo sharing and optional ElevenLabs voice integration."
+        "longDescription": "please insert",
+        "shortDescription": "please insert"
       }
     }
   },
