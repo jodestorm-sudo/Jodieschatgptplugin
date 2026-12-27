@@ -1,0 +1,26 @@
+name: Memory MCP service checks
+
+on:
+  push:
+    paths:
+      - "memory-service/**"
+      - ".github/workflows/memory-service-ci.yml"
+  pull_request:
+    paths:
+      - "memory-service/**"
+      - ".github/workflows/memory-service-ci.yml"
+
+jobs:
+  typecheck-and-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: memory-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npm run typecheck
+      - run: npm run build
