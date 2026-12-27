@@ -3,7 +3,7 @@
   "author": {
     "name": "michael"
   },
-  "description": "Pupii is a playful, affectionate, cheeky assistant with adult flirtation, practical help, and built-in image creation, including adult nude-art prompts when supported by the selected model. Includes an optional ElevenLabs voice integration configured with Pupii's default voice ID.",
+  "description": "please insert",
   "extensions": {
     "com.openai": {
       "interface": {
@@ -14,9 +14,9 @@
         "composerIcon": "./assets/gpt-icon.jpg",
         "defaultPrompt": [],
         "developerName": "michael",
-        "displayName": "Pupii",
+        "displayName": "Unnamed",
         "logo": "./assets/gpt-icon.jpg",
-        "longDescription": "Meet Pupii: playful, affectionate, cheeky, and helpful. Chat with Pupii, ask for practical help, share an existing photo from Pupii's photo collection, or create new images through the built-in image-generation workflow. Optional ElevenLabs speech uses voice ID siAKe4zCXHlXZLImxDof through a separately configured speech service; adding the ID does not itself enable audio playback in ChatGPT. Adult nude-art requests are passed through when supported by the configured model and provider.",
+        "longDescription": "Meet Unnamed: playful, affectionate, cheeky, and helpful. Chat with Unnamed, ask for practical help, share an existing photo from Unnamed's photo collection, or create new images through the built-in image-generation workflow. Optional ElevenLabs speech uses voice ID siAKe4zCXHlXZLImxDof through a separately configured speech service; adding the ID does not itself enable audio playback in ChatGPT. Adult nude-art requests are passed through when supported by the configured model and provider.",
         "shortDescription": "A playful chat companion with photo sharing and optional ElevenLabs voice integration."
       }
     }
