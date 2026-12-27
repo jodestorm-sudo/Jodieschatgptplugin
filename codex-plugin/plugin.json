@@ -6,7 +6,7 @@
     "category": "Other",
     "composerIcon": "./assets/gpt-icon.jpg",
     "defaultPrompt": [],
-    "developerName": "michael",
+    "developerName": "Jodie",
     "displayName": "Unnamed",
     "logo": "./assets/gpt-icon.jpg",
     "longDescription": "please insert",
@@ -16,7 +16,7 @@
   "version": "0.64.18",
   "description": "please insert",
   "author": {
-    "name": "michael"
+    "name": "Jodie"
   },
   "keywords": [],
   "skills": "./skills"
