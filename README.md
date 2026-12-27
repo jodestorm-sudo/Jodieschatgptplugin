@@ -38,6 +38,14 @@ This repository is the development home for Jodie's custom agent. Its instructio
 
 Specific capabilities depend on the implementation and the services or permissions connected to the agent. This README describes the project's purpose and design intent; it does not claim that every planned capability is already implemented.
 
+## Persistent memory service
+
+The `memory-service/` directory contains a starter MCP server that gives the agent authenticated access to Jodie's persistent memory notes.
+
+The memory service is designed to use a **separate private GitHub repository**. Do not store personal memory notes in this public source repository. The service validates OAuth access tokens, restricts access to Jodie's configured OAuth subject, and provides tools to search, list, read, save and update Markdown notes.
+
+The service is not deployed or connected to ChatGPT yet. It still requires a private memory repository, a restricted GitHub token, an OAuth provider configuration and a public HTTPS deployment. See [memory-service/README.md](memory-service/README.md) for setup instructions and security requirements.
+
 ## Ownership and attribution
 
 Created for **Jodie Thompson**.
