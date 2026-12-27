@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "author": {
-    "name": "michael"
+    "name": "Jodie"
   },
   "description": "please insert",
   "extensions": {
@@ -13,7 +13,7 @@
         "category": "Other",
         "composerIcon": "./assets/gpt-icon.jpg",
         "defaultPrompt": [],
-        "developerName": "michael",
+        "developerName": "Jodie",
         "displayName": "Unnamed",
         "logo": "./assets/gpt-icon.jpg",
         "longDescription": "please insert",
