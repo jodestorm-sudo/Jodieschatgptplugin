@@ -43,6 +43,12 @@ Create an API/resource in your OAuth provider:
 
 Set the same exact issuer and audience in the service environment. The service expects signed JWT access tokens whose issuer, audience and scope claims can be verified against the provider's JWKS. If your provider issues opaque access tokens, use a token introspection implementation instead of this JWT verifier.
 
+## Create the private memory repository
+
+Create a new GitHub repository under Jodie's account and set its visibility to **Private** (for example, `jodies-private-memory`). Initialize it with a `memory/README.md` file. Do not reuse the public `Jodieschatgptplugin` repository.
+
+Then set `MEMORY_REPOSITORY` to the private repository's exact `owner/name`. Create a fine-grained GitHub token restricted to that repository, with Contents read/write access, and store it as the hosting secret `GITHUB_TOKEN`.
+
 ## Environment
 
 Copy `.env.example` to `.env` for local development and fill in the values. Never commit `.env`.
@@ -51,7 +57,8 @@ Required values:
 
 - `PUBLIC_BASE_URL`: public HTTPS origin of this service.
 - `OAUTH_ISSUER`: exact OAuth/OIDC issuer URL.
-- `OAUTH_AUDIENCE`: API audience expected in access tokens.
+- `OAUTH_AUDIENCE`: API audience / resource identifier expected in access tokens.
+- `ALLOWED_OAUTH_SUBJECT`: Jodie's exact, stable OAuth `sub` claim. The server rejects all other identities.
 - `GITHUB_TOKEN`: server-side GitHub token.
 - `MEMORY_REPOSITORY`: private repository in `owner/name` format.
 - `MEMORY_BRANCH`: branch containing the `memory/` folder.
@@ -83,6 +90,12 @@ npm start
 ```
 
 A Dockerfile is included. Deploy behind HTTPS and configure the environment variables as platform secrets.
+
+## OAuth provider requirements
+
+The authorization provider must support the MCP-compatible OAuth authorization-code flow with PKCE (S256), discovery metadata and a supported client registration method (CIMD or DCR). It must issue signed JWT access tokens with the configured issuer, audience and scopes. Configure the API/resource to include the MCP resource identifier in the token audience and grant both memory scopes to Jodie's user.
+
+The server currently validates JWTs using the provider's JWKS endpoint. Opaque access tokens are not supported by this starter version.
 
 ## Connect to ChatGPT
 
