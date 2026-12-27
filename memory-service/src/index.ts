@@ -145,6 +145,7 @@ async function writeFile(path: string, content: string, message: string): Promis
 }
 
 const oauthSecurity = [{ type: "oauth2", scopes: requiredScopes }];
+const withOAuth = <T extends object>(config: T): T => config;
 
 function makeServer(auth: AuthContext): McpServer {
   const server = new McpServer({
@@ -173,7 +174,7 @@ function makeServer(auth: AuthContext): McpServer {
     };
   });
 
-  server.registerTool("memory_search", {
+  server.registerTool("memory_search", withOAuth({
     description: "Search Jodie's private, approved memory notes. Use before asking her to repeat established project context or preferences. Search only; do not change files.",
     inputSchema: {
       query: z.string().min(1).max(500),
@@ -181,7 +182,7 @@ function makeServer(auth: AuthContext): McpServer {
     },
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     securitySchemes: oauthSecurity
-  }, async ({ query, limit = 10 }) => {
+  }), async ({ query, limit = 10 }) => {
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
     const paths = await listMemoryFiles();
     const matches: Array<{ path: string; excerpt: string; score: number }> = [];
@@ -203,25 +204,25 @@ function makeServer(auth: AuthContext): McpServer {
     };
   });
 
-  server.registerTool("memory_list", {
+  server.registerTool("memory_list", withOAuth({
     description: "List Markdown memory files available in Jodie's private memory repository.",
     inputSchema: {},
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     securitySchemes: oauthSecurity
-  }, async () => ({
+  }), async () => ({
     content: [{ type: "text", text: (await listMemoryFiles()).join("\n") || "No memory files exist yet." }]
   }));
 
-  server.registerTool("memory_read", {
+  server.registerTool("memory_read", withOAuth({
     description: "Read one named Markdown note from the private memory/ directory.",
     inputSchema: { path: z.string().min(1).max(240) },
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     securitySchemes: oauthSecurity
-  }, async ({ path }) => ({
+  }), async ({ path }) => ({
     content: [{ type: "text", text: await readFile(safeMemoryPath(path)) }]
   }));
 
-  server.registerTool("memory_save", {
+  server.registerTool("memory_save", withOAuth({
     description: "Create a new Markdown memory note. Only save durable information Jodie explicitly asked to remember or clearly approved. Never save secrets or highly sensitive personal details. This tool refuses to overwrite an existing file.",
     inputSchema: {
       path: z.string().min(1).max(240),
@@ -229,14 +230,14 @@ function makeServer(auth: AuthContext): McpServer {
     },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     securitySchemes: oauthSecurity
-  }, async ({ path, content }) => {
+  }), async ({ path, content }) => {
     const safePath = safeMemoryPath(path);
     if (await getFile(safePath)) throw new Error("File already exists. Use memory_update after confirming the intended change.");
     const sha = await writeFile(safePath, content, `Save approved memory note: ${safePath}`);
     return { content: [{ type: "text", text: `Memory note saved: ${safePath} (commit ${sha})` }] };
   });
 
-  server.registerTool("memory_update", {
+  server.registerTool("memory_update", withOAuth({
     description: "Update an existing Markdown memory note after Jodie approves the change or corrects the information. Read the file first and preserve unrelated content.",
     inputSchema: {
       path: z.string().min(1).max(240),
