@@ -245,7 +245,7 @@ function makeServer(auth: AuthContext): McpServer {
     },
     annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
     securitySchemes: oauthSecurity
-  }, async ({ path, content }) => {
+  }), async ({ path, content }) => {
     const safePath = safeMemoryPath(path);
     if (!(await getFile(safePath))) throw new Error("Memory file does not exist. Use memory_save to create it.");
     const sha = await writeFile(safePath, content, `Update approved memory note: ${safePath}`);
