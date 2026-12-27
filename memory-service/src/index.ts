@@ -14,6 +14,7 @@ const required = (name: string): string => {
 const publicBaseUrl = required("PUBLIC_BASE_URL").replace(/\/$/, "");
 const oauthIssuer = required("OAUTH_ISSUER").replace(/\/$/, "") + "/";
 const oauthAudience = required("OAUTH_AUDIENCE");
+const allowedSubject = required("ALLOWED_OAUTH_SUBJECT");
 const requiredScopes = (process.env.OAUTH_REQUIRED_SCOPES ?? "memory:read memory:write")
   .split(/\s+/).filter(Boolean);
 const memoryRepository = required("MEMORY_REPOSITORY");
@@ -58,8 +59,8 @@ async function authenticate(req: Request): Promise<AuthContext> {
   const missing = requiredScopes.filter((scope) => !scopes.includes(scope));
   if (missing.length) throw new Error("insufficient_scope");
 
-  if (typeof payload.sub !== "string" || !payload.sub) {
-    throw new Error("invalid_subject");
+  if (typeof payload.sub !== "string" || payload.sub !== allowedSubject) {
+    throw new Error("unauthorized_user");
   }
   return { sub: payload.sub, scopes, payload };
 }
@@ -67,7 +68,7 @@ async function authenticate(req: Request): Promise<AuthContext> {
 function authFailure(res: Response, reason: string): void {
   const metadata = `${publicBaseUrl}/.well-known/oauth-protected-resource`;
   const error = reason === "insufficient_scope" ? "insufficient_scope" : "invalid_token";
-  res.setHeader("WWW-Authenticate", `Bearer resource_metadata="${metadata}", error="${error}"`);
+  res.setHeader("WWW-Authenticate", `Bearer resource_metadata="${metadata}", scope="${requiredScopes.join(" ")}", error="${error}"`);
   res.status(401).json({ error, message: "Connect or re-authorize your personal memory account." });
 }
 
@@ -143,10 +144,33 @@ async function writeFile(path: string, content: string, message: string): Promis
   return result.data.commit.sha ?? "committed";
 }
 
-function makeServer(): McpServer {
+const oauthSecurity = [{ type: "oauth2", scopes: requiredScopes }];
+
+function makeServer(auth: AuthContext): McpServer {
   const server = new McpServer({
     name: "jodies-personal-memory",
     version: "0.1.0"
+  });
+
+  const profileOutput = z.object({
+    id: z.string().min(1),
+    name: z.string().optional(),
+    nickname: z.string().optional()
+  });
+  const profileConfig = {
+    description: "Return the stable identity for the private memory account connected to this request.",
+    inputSchema: {},
+    outputSchema: profileOutput,
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+    securitySchemes: oauthSecurity,
+    _meta: { "openai/profile": true }
+  };
+  server.registerTool("get_profile", profileConfig, async () => {
+    const profile = { id: auth.sub, name: "Jodie Thompson", nickname: "Jodie's personal memory" };
+    return {
+      content: [{ type: "text", text: JSON.stringify(profile) }],
+      structuredContent: profile
+    };
   });
 
   server.registerTool("memory_search", {
@@ -155,7 +179,8 @@ function makeServer(): McpServer {
       query: z.string().min(1).max(500),
       limit: z.number().int().min(1).max(20).optional()
     },
-    annotations: { readOnlyHint: true, openWorldHint: false }
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+    securitySchemes: oauthSecurity
   }, async ({ query, limit = 10 }) => {
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
     const paths = await listMemoryFiles();
@@ -181,7 +206,8 @@ function makeServer(): McpServer {
   server.registerTool("memory_list", {
     description: "List Markdown memory files available in Jodie's private memory repository.",
     inputSchema: {},
-    annotations: { readOnlyHint: true, openWorldHint: false }
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+    securitySchemes: oauthSecurity
   }, async () => ({
     content: [{ type: "text", text: (await listMemoryFiles()).join("\n") || "No memory files exist yet." }]
   }));
@@ -189,7 +215,8 @@ function makeServer(): McpServer {
   server.registerTool("memory_read", {
     description: "Read one named Markdown note from the private memory/ directory.",
     inputSchema: { path: z.string().min(1).max(240) },
-    annotations: { readOnlyHint: true, openWorldHint: false }
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+    securitySchemes: oauthSecurity
   }, async ({ path }) => ({
     content: [{ type: "text", text: await readFile(safeMemoryPath(path)) }]
   }));
@@ -200,7 +227,8 @@ function makeServer(): McpServer {
       path: z.string().min(1).max(240),
       content: z.string().min(1).max(20000)
     },
-    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false }
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+    securitySchemes: oauthSecurity
   }, async ({ path, content }) => {
     const safePath = safeMemoryPath(path);
     if (await getFile(safePath)) throw new Error("File already exists. Use memory_update after confirming the intended change.");
@@ -214,7 +242,8 @@ function makeServer(): McpServer {
       path: z.string().min(1).max(240),
       content: z.string().min(1).max(20000)
     },
-    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false }
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+    securitySchemes: oauthSecurity
   }, async ({ path, content }) => {
     const safePath = safeMemoryPath(path);
     if (!(await getFile(safePath))) throw new Error("Memory file does not exist. Use memory_save to create it.");
@@ -233,7 +262,7 @@ app.get("/health", (_req, res) => res.json({ status: "ok", service: "jodies-pers
 
 app.get("/.well-known/oauth-protected-resource", (_req, res) => {
   res.json({
-    resource: `${publicBaseUrl}/mcp`,
+    resource: oauthAudience,
     authorization_servers: [oauthIssuer],
     bearer_methods_supported: ["header"],
     scopes_supported: requiredScopes
@@ -241,7 +270,7 @@ app.get("/.well-known/oauth-protected-resource", (_req, res) => {
 });
 
 app.all("/mcp", requireAuth, async (req, res) => {
-  const server = makeServer();
+  const server = makeServer(req.authContext!);
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
   res.on("close", () => { void transport.close(); void server.close(); });
   try {
